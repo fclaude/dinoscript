@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/fclaude/dinoscript/internal/locale"
 	"github.com/richardwilkes/toolbox/v2/geom"
 	"github.com/richardwilkes/unison"

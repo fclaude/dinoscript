@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"math"
 	"math/big"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 type valueKind uint8
@@ -15,21 +17,24 @@ const (
 	decimalValue
 	boolValue
 	textValue
+	listValue
 )
 
-type value struct {
-	kind valueKind
-	num  int64
-	real float64
-	flag bool
-	text string
+// Value is an immutable Dinoscript argument or result.
+type Value struct {
+	kind  valueKind
+	num   int64
+	real  float64
+	flag  bool
+	text  string
+	items *[]int64
 }
 
 func integer(n int64) value   { return value{kind: intValue, num: n} }
 func decimal(n float64) value { return value{kind: decimalValue, real: n} }
 func boolean(b bool) value    { return value{kind: boolValue, flag: b} }
 
-func (v value) String() string {
+func (v Value) String() string {
 	switch v.kind {
 	case intValue:
 		return strconv.FormatInt(v.num, 10)
@@ -37,6 +42,12 @@ func (v value) String() string {
 		return strconv.FormatFloat(v.real, 'g', -1, 64)
 	case boolValue:
 		return strconv.FormatBool(v.flag)
+	case listValue:
+		parts := make([]string, len(*v.items))
+		for i, n := range *v.items {
+			parts[i] = strconv.FormatInt(n, 10)
+		}
+		return "[" + strings.Join(parts, ", ") + "]"
 	default:
 		return v.text
 	}
@@ -118,7 +129,7 @@ func compare(op token, left, right value) (value, error) {
 	case left.isNumber() && right.isNumber():
 		order = compareNumbers(left, right)
 	case op.text == "=" || op.text == "!=":
-		equal := left.kind == right.kind && left.flag == right.flag && left.text == right.text
+		equal := left.Equal(right)
 		return boolean(equal == (op.text == "=")), nil
 	default:
 		return value{}, problem(op.span, "%s needs a number on each side.", op.text)
@@ -248,4 +259,41 @@ func wholePower(base, exponent int64) (int64, bool) {
 		}
 	}
 	return result, true
+}
+
+type value = Value
+
+func Int(n int64) Value { return integer(n) }
+func Bool(b bool) Value { return boolean(b) }
+
+// List copies its whole-number elements so independent runs can share it.
+func List(numbers []int64) Value { return list(slices.Clone(numbers)) }
+func list(numbers []int64) Value { return value{kind: listValue, items: &numbers} }
+
+// Int64 returns the integer, or zero for other types.
+func (v Value) Int64() int64 { return v.num }
+
+// Boolean reports whether the value is true.
+func (v Value) Boolean() bool { return v.flag }
+
+// Numbers returns a copy of a list. Scalar values return nil.
+func (v Value) Numbers() []int64 {
+	if v.items == nil {
+		return nil
+	}
+	return slices.Clone(*v.items)
+}
+
+// Equal compares values using the language's equality operator.
+func (v Value) Equal(other Value) bool {
+	if v.isNumber() && other.isNumber() {
+		return compareNumbers(v, other) == 0
+	}
+	if v.kind != other.kind {
+		return false
+	}
+	if v.kind == listValue {
+		return slices.Equal(*v.items, *other.items)
+	}
+	return v == other
 }

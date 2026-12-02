@@ -4,7 +4,7 @@ Build Dinoscript as an offline desktop app for macOS and Windows. A parent insta
 
 ## Go implementation
 
-The Go interpreter runs the same programs in the desktop editor and the command-line runner. Tests cover the language rules, bundled examples, and book lessons. [Interpreter](../internal/dino) · [Desktop editor](../internal/desktop) · [Bundled examples](../internal/desktop/examples)
+The Go interpreter runs the same programs in the desktop editor and the command-line runner. Tests cover the language rules, bundled examples, and book lessons. [Interpreter](../dino) · [Desktop editor](../internal/desktop) · [Bundled examples](../internal/desktop/examples)
 
 ## Dinoscript behavior for the first release
 

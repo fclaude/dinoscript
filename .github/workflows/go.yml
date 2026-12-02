@@ -70,7 +70,7 @@ jobs:
         env:
           GOOS: js
           GOARCH: wasm
-        run: go test -timeout=60s -exec "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./internal/dino ./book
+        run: go test -timeout=60s -exec "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./dino ./book
       - name: Build static files
         env:
           RELEASE_TAG: ${{ (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || 'v0.0.0' }}

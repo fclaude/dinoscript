@@ -8,7 +8,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 )
 
 func main() {

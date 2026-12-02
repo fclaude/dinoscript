@@ -21,6 +21,7 @@ type expression struct {
 	at          token
 	literal     value
 	call        bool
+	list        bool
 	args        []*expression
 	left, right *expression
 }
@@ -131,6 +132,19 @@ func (p *parser) block(nested bool) []statement {
 func (p *parser) statement(nested bool) statement {
 	s := statement{start: p.peek()}
 	switch s.start.text {
+	case "for":
+		if p.pos+2 >= len(p.tokens) || p.tokens[p.pos+2].text != "in" {
+			s.value = p.expression(1)
+			break
+		}
+		p.next()
+		s.name = p.name()
+		p.require("in")
+		s.value = p.expression(1)
+		p.require("do")
+		p.lineBreak(false)
+		s.body = p.block(true)
+		p.closeBlock(s.start)
 	case "let":
 		p.next()
 		s.name = p.name()
@@ -278,6 +292,21 @@ func (p *parser) primary() *expression {
 	tok := p.next()
 	expr := &expression{at: tok}
 	switch {
+	case tok.text == "[":
+		expr.list = true
+		if !p.accept("]") {
+			for p.err == nil {
+				if len(expr.args) >= MaxList {
+					p.fail(tok, "This list is too long. Use fewer numbers.")
+					break
+				}
+				expr.args = append(expr.args, p.expression(1))
+				if p.accept("]") {
+					break
+				}
+				p.require(",")
+			}
+		}
 	case tok.text == "(":
 		expr = p.expression(1)
 		p.require(")")

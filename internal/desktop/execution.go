@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/richardwilkes/unison"
 )
 
@@ -128,7 +128,7 @@ func (e *editor) appendOutput(text string) {
 func (e *editor) renderOutput() {
 	text := e.outputText.String()
 	if e.diagnostic != nil {
-		text += e.diagnostic.Localized(e.language) + "\n"
+		text += e.diagnostic.Localized(string(e.language)) + "\n"
 	}
 	bar := e.outputScroll.Bar(false)
 	follow := bar.Value() == bar.MaxValue()
@@ -166,7 +166,7 @@ func (e *editor) finishRun(run *execution) {
 	default:
 		message := run.err.Error()
 		if errors.As(run.err, &e.diagnostic) {
-			message = e.diagnostic.Localized(e.language)
+			message = e.diagnostic.Localized(string(e.language))
 			e.diagnosticSource = run.source
 			e.renderOutput()
 			e.updateJump()

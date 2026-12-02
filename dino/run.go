@@ -35,28 +35,34 @@ type Console struct {
 
 // Run parses and executes one program in a fresh environment.
 func Run(ctx context.Context, source string, console Console) error {
-	first := Span{Line: 1, Column: 1}
-	if len(source) > MaxSourceBytes {
-		return problem(first, "This program is too large. Try a smaller file.")
-	}
-	if !utf8.ValidString(source) {
-		return problem(first, "Open a source file saved as UTF-8 text.")
-	}
-	r := runner{
-		ctx: ctx, console: console, deadline: time.Now().Add(executionTime),
-		globals: make(map[string]value), functions: make(map[string]statement),
-	}
-	parseCtx, cancel := context.WithDeadline(ctx, r.deadline)
-	program, err := parse(parseCtx, source)
-	cancel()
+	r := newRunner(ctx, console)
+	program, err := parseSource(r, source)
 	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
-			return timeLimit(first)
-		}
 		return err
 	}
 	_, err = r.block(program, r.globals)
 	return err
+}
+
+func newRunner(ctx context.Context, console Console) *runner {
+	return &runner{ctx: ctx, console: console, deadline: time.Now().Add(executionTime), globals: make(map[string]value), functions: make(map[string]statement)}
+}
+
+func parseSource(r *runner, source string) ([]statement, error) {
+	first := Span{Line: 1, Column: 1}
+	if len(source) > MaxSourceBytes {
+		return nil, problem(first, "This program is too large. Try a smaller file.")
+	}
+	if !utf8.ValidString(source) {
+		return nil, problem(first, "Open a source file saved as UTF-8 text.")
+	}
+	ctx, cancel := context.WithDeadline(r.ctx, r.deadline)
+	defer cancel()
+	program, err := parse(ctx, source)
+	if errors.Is(err, context.DeadlineExceeded) && r.ctx.Err() == nil {
+		return nil, timeLimit(first)
+	}
+	return program, err
 }
 
 type runner struct {
@@ -69,6 +75,7 @@ type runner struct {
 	calls     int
 	evalDepth int
 	bytesOut  int
+	listItems int
 }
 
 func (r *runner) step(at Span) error {
@@ -122,6 +129,28 @@ func (r *runner) statement(s statement, locals map[string]value) (value, error) 
 			return r.block(s.body, locals)
 		}
 		return r.block(s.alternate, locals)
+	case "for":
+		if s.name.text == "" {
+			_, err := r.eval(s.value, locals)
+			return value{}, err
+		}
+		row, err := r.requireValue(s.value, locals)
+		if err != nil {
+			return value{}, err
+		}
+		if row.kind != listValue {
+			return value{}, problem(s.start.span, "Use a list after in.")
+		}
+		for _, n := range *row.items {
+			if err := r.step(s.start.span); err != nil {
+				return value{}, err
+			}
+			locals[s.name.text] = integer(n)
+			result, err := r.block(s.body, locals)
+			if err != nil || result.kind != noValue {
+				return result, err
+			}
+		}
 	case "while":
 		for {
 			yes, err := r.condition(s.value, locals)
@@ -177,6 +206,22 @@ func (r *runner) eval(expr *expression, locals map[string]value) (value, error) 
 	switch {
 	case expr.literal.kind != noValue:
 		return expr.literal, nil
+	case expr.list:
+		if err := r.allocateList(expr.at.span, len(expr.args)); err != nil {
+			return value{}, err
+		}
+		items := make([]int64, len(expr.args))
+		for i, arg := range expr.args {
+			v, err := r.requireValue(arg, locals)
+			if err != nil {
+				return value{}, err
+			}
+			if v.kind != intValue {
+				return value{}, problem(arg.at.span, "A list holds whole numbers.")
+			}
+			items[i] = v.num
+		}
+		return list(items), nil
 	case expr.call:
 		return r.call(expr, locals)
 	case expr.left != nil:
@@ -213,6 +258,9 @@ func (r *runner) call(expr *expression, locals map[string]value) (value, error) 
 		}
 		return value{}, r.pause(expr.at.span)
 	}
+	if !found && (name == "at" || name == "length" || name == "positions") {
+		return r.listCall(expr, locals)
+	}
 	if name != "print" {
 		if !found {
 			return value{}, problem(expr.at.span, "I can't find the function %q. Define it above this call.", name)
@@ -232,8 +280,12 @@ func (r *runner) call(expr *expression, locals map[string]value) (value, error) 
 	if name == "print" {
 		return value{}, r.print(expr.at.span, arguments)
 	}
+	return r.invoke(function, arguments, expr.at.span)
+}
+
+func (r *runner) invoke(function statement, arguments []value, at Span) (value, error) {
 	if r.calls == maxCalls {
-		return value{}, problem(expr.at.span, "There are too many unfinished function calls. Check when the function stops calling itself.")
+		return value{}, problem(at, "There are too many unfinished function calls. Check when the function stops calling itself.")
 	}
 	r.calls++
 	defer func() { r.calls-- }()

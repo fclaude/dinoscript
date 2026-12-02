@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/fclaude/dinoscript/internal/locale"
 	"github.com/richardwilkes/unison"
 )

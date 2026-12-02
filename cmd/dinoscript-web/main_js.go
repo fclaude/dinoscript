@@ -8,7 +8,7 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/fclaude/dinoscript/internal/locale"
 )
 
@@ -73,7 +73,7 @@ func main() {
 				switch {
 				case errors.As(err, &diagnostic):
 					post(map[string]any{
-						"kind": "diagnostic", "text": diagnostic.Localized(language),
+						"kind": "diagnostic", "text": diagnostic.Localized(string(language)),
 						"start": diagnostic.Span.Start, "end": diagnostic.Span.End, "line": diagnostic.Span.Line,
 					})
 				case err != nil:

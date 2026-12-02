@@ -177,8 +177,8 @@ function openExample(key, focus) {
   showFile(existing ?? createFile(unusedName(example.filename), example.source, key), focus);
 }
 
-const keywords = new Set("let while do end function output if then else true false and or not".split(" "));
-const builtins = new Set(["print", "readint", "pause"]);
+const keywords = new Set("let for in while do end function output if then else true false and or not".split(" "));
+const builtins = new Set(["print", "readint", "pause", "length", "at", "positions"]);
 const tokens = /#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"?|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+(?:\.[0-9]*)?(?:[eE][+-]?[0-9]+)?/g;
 
 function updateCode() {

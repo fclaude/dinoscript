@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/fclaude/dinoscript/book"
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/fclaude/dinoscript/internal/locale"
 )
 

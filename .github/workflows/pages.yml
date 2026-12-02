@@ -7,7 +7,7 @@ on:
       - 'site/**'
       - 'book/**'
       - 'cmd/dinoscript-web/**'
-      - 'internal/dino/**'
+      - 'dino/**'
       - 'internal/locale/**'
       - 'internal/desktop/examples/**'
       - internal/desktop/pip.png

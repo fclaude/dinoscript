@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fclaude/dinoscript/internal/dino"
+	"github.com/fclaude/dinoscript/dino"
 	"github.com/fclaude/dinoscript/internal/locale"
 )
 

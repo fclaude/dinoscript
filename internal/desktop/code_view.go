@@ -44,9 +44,9 @@ func tintedLine(source string, font unison.Font) *unison.Text {
 			color = 0xff17705e
 		default:
 			switch token {
-			case "let", "while", "do", "end", "function", "output", "if", "then", "else", "true", "false", "and", "or", "not":
+			case "let", "for", "in", "while", "do", "end", "function", "output", "if", "then", "else", "true", "false", "and", "or", "not":
 				color = 0xff824477
-			case "print", "readint", "pause":
+			case "print", "readint", "pause", "length", "at", "positions":
 				color = 0xff884b2d
 			default:
 				if token[0] < '0' || token[0] > '9' {

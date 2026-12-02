@@ -33,8 +33,11 @@ func (d *Diagnostic) Error() string {
 }
 
 // Localized formats the diagnostic without changing its source location.
-func (d *Diagnostic) Localized(language locale.Language) string {
-	if messages := diagnosticMessages[language]; messages != nil {
+func (d *Diagnostic) Localized(language string) string {
+	if language == "es" {
+		language = string(locale.Spanish)
+	}
+	if messages := diagnosticMessages[locale.Language(language)]; messages != nil {
 		if format, ok := messages[d.format]; ok {
 			body := fmt.Sprintf(format, d.args...)
 			return fmt.Sprintf(messages["Line %d, column %d: %s"], d.Span.Line, d.Span.Column, body)
@@ -174,7 +177,7 @@ func (l *lexer) scanToken() (token, error) {
 				break
 			}
 		}
-	case strings.ContainsRune("+-*/%^=<>!(),", first):
+	case strings.ContainsRune("+-*/%^=<>!(),[]", first):
 		next := l.peek()
 		if (first == '/' && next == '/') ||
 			(strings.ContainsRune("<>!", first) && next == '=') {

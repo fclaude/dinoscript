@@ -33,6 +33,24 @@ print("Hello, dinosaur!")
 
 **Rock, Paper, Scissors** is in the Examples menu and lesson 20. Face a friend and throw your hand signs together, then enter your moves and let Pip call the winner. The lesson shows how to invent a game with three signs of your own. [Play Rock, Paper, Scissors](https://dinoscript.org/play/?lesson=20)
 
+## Lists and reusable functions
+
+A list holds whole numbers. Positions start at zero. Use `for count in counts do` to visit the numbers, or `for i in positions(counts) do` to visit their positions. `length(counts)` tells you how many numbers there are and `at(counts, i)` reads one.
+
+```text
+function total(counts)
+  let sum = 0
+  for count in counts do
+    let sum = sum + count
+  end for
+  output sum
+end function
+
+print(total([2, 0, 5]))
+```
+
+The example prints 7. Try changing the list to `[]`. Go hosts can compile a group of functions with `dino.CompileFunction` and use `Call` with typed arguments. Each call gets fresh execution state and reports its result and evaluator steps.
+
 ## Build and test
 
 The desktop build requires Go 1.27.3 or later. From the repository root, start the editor, run the bundled hello program in a terminal, or run the test suite.
