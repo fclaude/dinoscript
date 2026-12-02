@@ -66,11 +66,11 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Run interpreter and workbook tests in Wasm
+      - name: Run interpreter, workbook and playground worker tests in Wasm
         env:
           GOOS: js
           GOARCH: wasm
-        run: go test -timeout=60s -exec "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./dino ./book
+        run: go test -timeout=60s -exec "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./dino ./book ./cmd/dinoscript-web
       - name: Build static files
         env:
           RELEASE_TAG: ${{ (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || 'v0.0.0' }}

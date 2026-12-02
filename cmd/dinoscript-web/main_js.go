@@ -53,9 +53,9 @@ func (r *execution) run(source string, language locale.Language) error {
 	return err
 }
 
-func main() {
+func workerHandler() js.Func {
 	var active *execution
-	handler := js.FuncOf(func(_ js.Value, args []js.Value) any {
+	return js.FuncOf(func(_ js.Value, args []js.Value) any {
 		message := args[0].Get("data")
 		switch message.Get("kind").String() {
 		case "run":
@@ -90,7 +90,10 @@ func main() {
 		}
 		return nil
 	})
-	js.Global().Set("onmessage", handler)
+}
+
+func main() {
+	js.Global().Set("onmessage", workerHandler())
 	post(map[string]any{"kind": "ready"})
 	select {}
 }
