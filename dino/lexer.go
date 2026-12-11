@@ -177,8 +177,19 @@ func (l *lexer) scanToken() (token, error) {
 				break
 			}
 		}
+	case first == '\'' :
+		at.End = l.offset
+		return token{}, problem(at, "Use double quotes \" around text instead of single quotes.")
+	case first == '“' || first == '”':
+		at.End = l.offset
+		return token{}, problem(at, "Use straight double quotes \" around text.")
 	case strings.ContainsRune("+-*/%^=<>!(),[]", first):
 		next := l.peek()
+		if first == '=' && next == '=' {
+			l.take()
+			at.End = l.offset
+			return token{}, problem(at, "Use a single = to compare values in Dinoscript.")
+		}
 		if (first == '/' && next == '/') ||
 			(strings.ContainsRune("<>!", first) && next == '=') {
 			l.take()

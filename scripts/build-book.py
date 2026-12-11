@@ -50,6 +50,19 @@ EDITIONS = {
         "output": "What you'll see",
         "try": "Try it",
         "hint": "Pip's hint",
+        "hint_back": "Need a clue? Check Pip's hints at the back of the book.",
+        "hints_title": "Pip's hints",
+        "hints_subtitle": "Peek only when you're stuck — trying first is half the fun!",
+        "cheat_title": "Pip's pocket cheat sheet",
+        "cheat_subtitle": "Keep this page handy when you invent your own games and puzzles.",
+        "cheat_sections": [
+            ("Talk & ask", 'print("Hi, ", name)\nlet n = readint()\nlet s = readtext()\npause()\nlet r = random(1, 6)'),
+            ("Remember with let", "let score = 0\nlet score = score + 1"),
+            ("Choose with if", 'if score >= 10 then\n  print("You win!")\nelse if score >= 5 then\n  print("Close!")\nelse\n  print("Try again!")\nend if'),
+            ("Repeat with loops", "let i = 1\nwhile i <= 5 do\n  print(i)\n  let i = i + 1\nend while\n\nfor n in [2, 4, 6] do\n  print(n)\nend for"),
+            ("Your own function", "function double(x)\n  output x * 2\nend function"),
+            ("Operators", "+  -  *  /  (decimal)\n// (whole division)  % (remainder)\n=  !=  <  <=  >  >=\nand   or   not"),
+        ],
         "notes": "Your notes",
     },
     "es-CL": {
@@ -67,6 +80,19 @@ EDITIONS = {
         "output": "Lo que verás",
         "try": "Ponlo a prueba",
         "hint": "Pista de Pip",
+        "hint_back": "¿Necesitas una pista? Mira las pistas de Pip al final del cuaderno.",
+        "hints_title": "Pistas de Pip",
+        "hints_subtitle": "¡Mira solo cuando te atasques — intentar primero es la mitad de la diversión!",
+        "cheat_title": "Guía rápida de Pip",
+        "cheat_subtitle": "Ten esta página a mano cuando inventes tus propios juegos y acertijos.",
+        "cheat_sections": [
+            ("Mostrar y preguntar", 'print("¡Hola, ", nombre)\nlet n = readint()\nlet s = readtext()\npause()\nlet d = random(1, 6)'),
+            ("Guardar con let", "let puntos = 0\nlet puntos = puntos + 1"),
+            ("Elegir con if", 'if puntos >= 10 then\n  print("¡Ganaste!")\nelse if puntos >= 5 then\n  print("¡Casi!")\nelse\n  print("¡Otra vez!")\nend if'),
+            ("Repetir con ciclos", "let i = 1\nwhile i <= 5 do\n  print(i)\n  let i = i + 1\nend while\n\nfor n in [2, 4, 6] do\n  print(n)\nend for"),
+            ("Tu propia función", "function doble(x)\n  output x * 2\nend function"),
+            ("Operadores", "+  -  *  /  (decimal)\n// (división entera)  % (resto)\n=  !=  <  <=  >  >=\nand   or   not"),
+        ],
         "notes": "Tus notas",
     },
     "pl": {
@@ -84,6 +110,19 @@ EDITIONS = {
         "output": "Co zobaczysz",
         "try": "Wypróbuj",
         "hint": "Podpowiedź od Pip",
+        "hint_back": "Utknąłeś? Zajrzyj do podpowiedzi Pip na końcu zeszytu.",
+        "hints_title": "Podpowiedzi od Pip",
+        "hints_subtitle": "Zajrzyj tu dopiero wtedy, gdy utkniesz — próbowanie to połowa zabawy!",
+        "cheat_title": "Kieszonkowa ściągawka Pip",
+        "cheat_subtitle": "Trzymaj tę stronę pod ręką, gdy wymyślasz własne gry i zagadki.",
+        "cheat_sections": [
+            ("Wypisywanie i pytania", 'print("Cześć, ", imie)\nlet n = readint()\nlet s = readtext()\npause()\nlet r = random(1, 6)'),
+            ("Zapamiętywanie z let", "let punkty = 0\nlet punkty = punkty + 1"),
+            ("Decyzje z if", 'if punkty >= 10 then\n  print("Wygrana!")\nelse if punkty >= 5 then\n  print("Blisko!")\nelse\n  print("Spróbuj znowu!")\nend if'),
+            ("Powtarzanie w pętlach", "let i = 1\nwhile i <= 5 do\n  print(i)\n  let i = i + 1\nend while\n\nfor n in [2, 4, 6] do\n  print(n)\nend for"),
+            ("Własna funkcja", "function podwoj(x)\n  output x * 2\nend function"),
+            ("Operatory", "+  -  *  /  (ułamkowe)\n// (dzielenie całkowite)  % (reszta)\n=  !=  <  <=  >  >=\nand   or   not"),
+        ],
         "notes": "Twoje notatki",
     },
 }
@@ -227,8 +266,8 @@ def lesson(c, page, index, colors, edition, book_title):
         art_width = 202
         card_width -= art_width + 14
         art_bottom = artwork(c, page["art"], MARGIN + card_width + 14, top, art_width)
-    top = card(c, MARGIN, top, card_width, edition["try"], page["challenge"], accent, WHITE) - 8
-    top = card(c, MARGIN, top, card_width, edition["hint"], page["hint"], accent, tint)
+    top = card(c, MARGIN, top, card_width, edition["try"], page["challenge"], accent, WHITE) - 10
+    top = paragraph(c, MARGIN + 2, top, edition["hint_back"], card_width - 4, size=10.5, leading=14, color=SOFT)
     if min(top, art_bottom) < 59:
         raise ValueError(f"Lesson {index} overflows the page (bottom at {min(top, art_bottom):.1f})")
 
@@ -241,6 +280,85 @@ def lesson(c, page, index, colors, edition, book_title):
     c.setFont("Roboto-Bold", 11)
     c.setFillColor(HexColor(accent))
     c.drawRightString(WIDTH - MARGIN, 26, f"{index:02}")
+    c.showPage()
+
+
+def hints_pages(c, pages, edition, book_title):
+    accent, tint = CHAPTER_COLORS[0]
+    page_num = len(pages) + 1
+    first_page = True
+    def start_page():
+        nonlocal first_page
+        rectangle(c, 0, 0, WIDTH, HEIGHT, PAPER)
+        rectangle(c, 0, HEIGHT - 8, WIDTH, 8, accent)
+        text(c, MARGIN, 741, edition["hints_title"].upper(), "Roboto-Bold", 11, accent)
+        rectangle(c, MARGIN, 723, CONTENT, 1, LINE)
+        if first_page:
+            c.bookmarkPage("hints")
+            c.addOutlineEntry(edition["hints_title"], "hints")
+            top = paragraph(c, MARGIN, 706, edition["hints_title"], CONTENT, size=28, font="Roboto-Bold", leading=32) - 4
+            top = paragraph(c, MARGIN, top, edition["hints_subtitle"], CONTENT, size=12, leading=16, color=SOFT) - 14
+            first_page = False
+            return top
+        return 706
+
+    def finish_page(num):
+        rectangle(c, MARGIN, 45, CONTENT, 1, LINE)
+        text(c, MARGIN, 26, book_title.upper(), "Roboto-Bold", 8, SOFT)
+        c.setFont("Roboto-Bold", 11)
+        c.setFillColor(HexColor(accent))
+        c.drawRightString(WIDTH - MARGIN, 26, f"{num:02}")
+        c.showPage()
+
+    top = start_page()
+    for i, page in enumerate(pages, 1):
+        heading = f"{i:02}. {page['title']}"
+        hint_lines = wrap(page["hint"], CONTENT - 24, "Roboto", 10.5)
+        needed = 24 + len(hint_lines) * 14 + 8
+        if top - needed < 58:
+            finish_page(page_num)
+            page_num += 1
+            top = start_page()
+        rectangle(c, MARGIN, top - (needed - 6), CONTENT, needed - 6, tint if i % 2 == 1 else WHITE, 8)
+        text(c, MARGIN + 12, top - 16, heading, "Roboto-Bold", 10.5, accent)
+        paragraph(c, MARGIN + 12, top - 22, page["hint"], CONTENT - 24, size=10.5, leading=14, color=INK)
+        top -= needed
+    finish_page(page_num)
+    return page_num + 1
+
+
+def cheat_sheet(c, page_num, edition, book_title):
+    accent, tint = CHAPTER_COLORS[3]
+    c.bookmarkPage("cheat-sheet")
+    c.addOutlineEntry(edition["cheat_title"], "cheat-sheet")
+    rectangle(c, 0, 0, WIDTH, HEIGHT, PAPER)
+    rectangle(c, 0, HEIGHT - 8, WIDTH, 8, accent)
+    text(c, MARGIN, 741, edition["cheat_title"].upper(), "Roboto-Bold", 11, accent)
+    rectangle(c, MARGIN, 723, CONTENT, 1, LINE)
+    top = paragraph(c, MARGIN, 706, edition["cheat_title"], CONTENT, size=28, font="Roboto-Bold", leading=32) - 4
+    top = paragraph(c, MARGIN, top, edition["cheat_subtitle"], CONTENT, size=12, leading=16, color=SOFT) - 16
+
+    col_w = (CONTENT - 14) / 2
+    col_y = [top, top]
+    for idx, (heading, snippet) in enumerate(edition["cheat_sections"]):
+        col = idx % 2
+        x = MARGIN + col * (col_w + 14)
+        lines = snippet.split("\n")
+        height = 36 + len(lines) * 13.5 + 10
+        y = col_y[col]
+        rectangle(c, x, y - height, col_w, height, "#213B40", 10)
+        text(c, x + 13, y - 20, heading.upper(), "Roboto-Bold", 9.5, "#F6D985")
+        baseline = y - 38
+        for line in lines:
+            text(c, x + 13, baseline, line, "DejaVuMono", 9.5, "#FFF8E9")
+            baseline -= 13.5
+        col_y[col] = y - height - 12
+
+    rectangle(c, MARGIN, 45, CONTENT, 1, LINE)
+    text(c, MARGIN, 26, book_title.upper(), "Roboto-Bold", 8, SOFT)
+    c.setFont("Roboto-Bold", 11)
+    c.setFillColor(HexColor(accent))
+    c.drawRightString(WIDTH - MARGIN, 26, f"{page_num:02}")
     c.showPage()
 
 
@@ -269,6 +387,8 @@ def build(language):
     for colors, (_, entries) in zip(CHAPTER_COLORS, chapters, strict=True):
         for index, page in entries:
             lesson(pdf, page, index, colors, edition, book["title"])
+    next_page = hints_pages(pdf, book["pages"], edition, book["title"])
+    cheat_sheet(pdf, next_page, edition, book["title"])
     pdf.save()
 
 

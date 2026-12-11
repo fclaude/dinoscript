@@ -53,11 +53,12 @@ func (s systemDialogs) discardChanges() bool {
 }
 
 type draft struct {
-	Text      string
-	Path      string
-	SavedText string
-	Name      string
-	Color     int
+	Text        string
+	Path        string
+	SavedText   string
+	DefaultText string `json:",omitempty"`
+	Name        string
+	Color       int
 }
 
 type workspaceDraft struct {

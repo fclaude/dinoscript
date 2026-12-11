@@ -21,8 +21,8 @@ import (
 var examples embed.FS
 
 const (
-	numberMagicExample       = 5
-	rockPaperScissorsExample = 6
+	numberMagicExample       = 3
+	rockPaperScissorsExample = 4
 )
 
 var lessons = []struct {
@@ -33,10 +33,10 @@ var lessons = []struct {
 	{"Hello, dinosaur!", "hello.ds", map[locale.Language]string{locale.Spanish: "hola.ds", locale.Polish: "czesc.ds"}},
 	{"Make a decision", "decisions.ds", map[locale.Language]string{locale.Spanish: "decisiones.ds", locale.Polish: "decyzje.ds"}},
 	{"Count with a loop", "counting.ds", map[locale.Language]string{locale.Spanish: "contar.ds", locale.Polish: "liczenie.ds"}},
-	{"Fibonacci numbers", "fibonacci.ds", map[locale.Language]string{locale.Spanish: "serie-fibonacci.ds", locale.Polish: "ciag-fibonacciego.ds"}},
-	{"Is it prime?", "prime.ds", map[locale.Language]string{locale.Spanish: "primo.ds", locale.Polish: "liczba-pierwsza.ds"}},
 	numberMagicExample:       {"Pip Reads Your Mind", "number-magic.ds", map[locale.Language]string{locale.Spanish: "numero-secreto.ds", locale.Polish: "sekretna-liczba.ds"}},
 	rockPaperScissorsExample: {"Rock, Paper, Scissors", "rock-paper-scissors.ds", map[locale.Language]string{locale.Spanish: "cachipun.ds", locale.Polish: "kamien-papier-nozyce.ds"}},
+	{"Fibonacci numbers", "fibonacci.ds", map[locale.Language]string{locale.Spanish: "serie-fibonacci.ds", locale.Polish: "ciag-fibonacciego.ds"}},
+	{"Is it prime?", "prime.ds", map[locale.Language]string{locale.Spanish: "primo.ds", locale.Polish: "liczba-pierwsza.ds"}},
 }
 
 type editor struct {
@@ -47,6 +47,7 @@ type editor struct {
 	status       *unison.Label
 	run          *unison.Button
 	stop         *unison.Button
+	reset        *unison.Button
 	jump         *unison.Button
 	learn        *unison.Button
 	tabList      *unison.Panel
@@ -152,8 +153,21 @@ func (e *editor) configureFields() {
 		e.output.MarkForLayoutAndRedraw()
 	})
 	e.output.NoSelectAllOnFocus = true
-	e.output.RuneTypedCallback = func(rune) bool { return false }
+	e.output.RuneTypedCallback = func(ch rune) bool {
+		if e.input.Enabled() {
+			e.window.SetFocus(e.input)
+			return e.input.DefaultRuneTyped(ch)
+		}
+		return false
+	}
 	e.output.KeyDownCallback = func(key unison.KeyCode, mods mod.Modifiers, repeat bool) bool {
+		if e.input.Enabled() && (key == unison.KeyReturn || key == unison.KeyNumPadEnter) {
+			e.window.SetFocus(e.input)
+			if !repeat {
+				e.submitInput()
+			}
+			return true
+		}
 		switch key {
 		case unison.KeyBackspace, unison.KeyDelete, unison.KeyReturn, unison.KeyNumPadEnter:
 			return true
@@ -236,6 +250,9 @@ func (e *editor) onKey(key unison.KeyCode, mods mod.Modifiers, repeat bool) bool
 		return true
 	case mods&mod.NonSticky == mod.OSMenuCommand() && !repeat:
 		switch key {
+		case unison.KeyReturn, unison.KeyNumPadEnter:
+			e.startRun()
+			return true
 		case unison.KeyN:
 			e.newTab()
 			return true
@@ -266,6 +283,12 @@ func (e *editor) onKey(key unison.KeyCode, mods mod.Modifiers, repeat bool) bool
 }
 
 func (e *editor) codeKey(key unison.KeyCode, mods mod.Modifiers, repeat bool) bool {
+	if (key == unison.KeyReturn || key == unison.KeyNumPadEnter) && mods&mod.NonSticky == mod.OSMenuCommand() {
+		if !repeat {
+			e.startRun()
+		}
+		return true
+	}
 	if key != unison.KeyReturn && key != unison.KeyNumPadEnter || mods&mod.NonSticky != mod.None {
 		return e.source.DefaultKeyDown(key, mods, repeat)
 	}
@@ -275,8 +298,8 @@ func (e *editor) codeKey(key unison.KeyCode, mods mod.Modifiers, repeat bool) bo
 	trimmed := strings.TrimLeft(line, " \t")
 	indent := line[:len(line)-len(trimmed)]
 	if strings.HasPrefix(trimmed, "function ") ||
-		strings.HasPrefix(trimmed, "if ") && strings.HasSuffix(trimmed, " then") ||
-		strings.HasPrefix(trimmed, "while ") && strings.HasSuffix(trimmed, " do") ||
+		(strings.HasPrefix(trimmed, "if ") || strings.HasPrefix(trimmed, "else if ")) && strings.HasSuffix(trimmed, " then") ||
+		(strings.HasPrefix(trimmed, "while ") || strings.HasPrefix(trimmed, "for ")) && strings.HasSuffix(trimmed, " do") ||
 		trimmed == "else" {
 		indent += "  "
 	}
@@ -324,6 +347,7 @@ func (e *editor) updateDocument() {
 	e.refreshCode()
 	e.sourceScroll.MarkForLayoutAndRedraw()
 	e.updateJump()
+	e.updateReset()
 	e.queueDraft()
 }
 

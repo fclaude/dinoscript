@@ -10,6 +10,9 @@
     "play_open": "Otwórz",
     "play_save": "Zapisz",
     "play_save_hint": "Pobierz program jako plik .ds",
+    "play_reset": "Przywróć",
+    "play_smaller": "Zmniejsz tekst",
+    "play_larger": "Powiększ tekst",
     "play_close": "Zamknij plik",
     "play_run": "Uruchom",
     "play_stop": "Zatrzymaj",
@@ -17,9 +20,13 @@
     "play_code": "Kod",
     "play_output": "Wynik",
     "play_input_label": "Wpisz liczbę całkowitą",
+    "play_text_label": "Wpisz odpowiedź",
     "play_error_jump": "Przejdź do błędu",
     "play_saved_here": "Szkice zapisane w tej przeglądarce",
-    "play_no_js": "Włącz JavaScript, aby uruchamiać Dinoscript w przeglądarce."
+    "play_no_js": "Włącz JavaScript, aby uruchamiać Dinoscript w przeglądarce.",
+    "play_hide_lesson": "Ukryj lekcję",
+    "play_try_it": "Wypróbuj",
+    "play_hint": "Podpowiedź od Pip"
   },
   "messages": {
     "ready": "Gotowe do uruchomienia.",
@@ -28,6 +35,10 @@
     "loading": "Uruchamianie Dinoscript…",
     "running": "Program działa…",
     "number": "Wpisz liczbę całkowitą w panelu Wynik.",
+    "text": "Wpisz odpowiedź w panelu Wynik.",
+    "numberLabel": "Wpisz liczbę całkowitą",
+    "textLabel": "Wpisz odpowiedź",
+    "badNumber": "Wpisz liczbę całkowitą, na przykład 7.",
     "pause": "Naciśnij Enter, aby przejść dalej.",
     "continue": "Dalej",
     "enter": "Wyślij",
@@ -48,9 +59,9 @@
     "hello": ["Cześć, dinozaurze!", "pl/czesc.ds"],
     "decisions": ["Podejmij decyzję", "pl/decyzje.ds"],
     "counting": ["Policz z pętlą", "pl/liczenie.ds"],
-    "fibonacci": ["Liczby Fibonacciego", "pl/ciag-fibonacciego.ds"],
-    "prime": ["Czy to liczba pierwsza?", "pl/liczba-pierwsza.ds"],
     "number-magic": ["Pip czyta w myślach", "pl/sekretna-liczba.ds"],
-    "rock-paper-scissors": ["Kamień, papier, nożyce", "pl/kamien-papier-nozyce.ds"]
+    "rock-paper-scissors": ["Kamień, papier, nożyce", "pl/kamien-papier-nozyce.ds"],
+    "fibonacci": ["Liczby Fibonacciego", "pl/ciag-fibonacciego.ds"],
+    "prime": ["Czy to liczba pierwsza?", "pl/liczba-pierwsza.ds"]
   }
 }

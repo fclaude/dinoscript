@@ -75,4 +75,58 @@ var polishUI = map[string]string{
 	"Lesson %02d.ds":               "Lekcja %02d.ds",
 	"Press F5 to run your lesson.": "Naciśnij F5, aby uruchomić kod z lekcji.",
 	"Couldn't save the PDF.":       "Nie udało się zapisać pliku PDF.",
+	"Reset":                        "Przywróć",
+	"Reset %s.":                    "Przywrócono %s.",
+	"Type your answer and press Enter.":       "Wpisz odpowiedź i naciśnij Enter.",
+	"Please enter a whole number, such as 7.": "Wpisz liczbę całkowitą, na przykład 7.",
+	"Show Pip's hint":                         "Pokaż podpowiedź Pip",
+	"Hide Pip's hint":                         "Ukryj podpowiedź Pip",
+	"Cheat sheet":                             "Ściągawka",
+	"cheat_sheet_markdown": `# Kieszonkowa ściągawka Pip
+
+> Trzymaj to pod ręką, gdy tworzysz własne gry i zagadki!
+
+### Wypisywanie i pytania
+` + "```text\n" + `print("Cześć, ", imie, "!")
+let n = readint()        # prosi o liczbę całkowitą
+let slowo = readtext()   # prosi o tekst
+pause()                  # czeka na Enter
+let kostka = random(1, 6)# losuje liczbę całkowitą od 1 do 6
+` + "```" + `
+
+### Zapamiętywanie wartości z let
+` + "```text\n" + `let punkty = 0
+let punkty = punkty + 1
+` + "```" + `
+
+### Podejmowanie decyzji z if
+` + "```text\n" + `if punkty >= 10 then
+  print("Wygrana!")
+else if punkty >= 5 then
+  print("Już blisko!")
+else
+  print("Spróbuj jeszcze raz!")
+end if
+` + "```" + `
+
+### Powtarzanie z while i for
+` + "```text\n" + `let licznik = 1
+while licznik <= 5 do
+  print(licznik)
+  let licznik = licznik + 1
+end while
+
+for n in [2, 4, 6] do
+  print(n)
+end for
+` + "```" + `
+
+### Własna funkcja
+` + "```text\n" + `function podwoj(x)
+  output x * 2
+end function
+` + "```" + `
+
+### Przydatne operatory
+` + "`+` `-` `*` `/` (ułamkowe) · `//` (dzielenie całkowite) · `%` (reszta) · `=` `!=` `<` `<=` `>` `>=` · `and` `or` `not`",
 }

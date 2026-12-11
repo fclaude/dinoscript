@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="$play_description">
+  <meta name="theme-color" content="#245941">
   $page_links
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="${assets}pip.png" type="image/png">
   <link rel="stylesheet" href="${assets}styles.css">
   <link rel="stylesheet" href="$play_assets/play.css">
@@ -39,14 +41,36 @@
   <main class="play-wrap" id="main" tabindex="-1">
     <div class="play-heading">
       <h1>$play_title</h1>
-      <label class="play-select">
-        <span class="visually-hidden">$play_examples</span>
-        <select id="examples" disabled>
-          <option value="" selected disabled>$play_examples</option>
-          $example_options
-        </select>
-      </label>
+      <div class="play-controls">
+        <div class="zoom-controls">
+          <button type="button" id="zoom-out" aria-label="$play_smaller" title="$play_smaller">A−</button>
+          <button type="button" id="zoom-in" aria-label="$play_larger" title="$play_larger">A+</button>
+        </div>
+        <label class="play-select">
+          <span class="visually-hidden">$play_examples</span>
+          <select id="examples" disabled>
+            <option value="" selected disabled>$play_examples</option>
+            $example_options
+          </select>
+        </label>
+      </div>
     </div>
+    <section class="lesson-banner" id="lesson-banner" hidden>
+      <div class="lesson-banner-head">
+        <div>
+          <p class="lesson-eyebrow" id="lesson-chapter"></p>
+          <h2 id="lesson-title"></h2>
+        </div>
+        <button type="button" id="close-lesson" aria-label="$play_hide_lesson" title="$play_hide_lesson">×</button>
+      </div>
+      <p class="lesson-pip" id="lesson-pip"></p>
+      <div class="lesson-body" id="lesson-body"></div>
+      <p class="lesson-challenge"><strong>$play_try_it:</strong> <span id="lesson-challenge"></span></p>
+      <details class="lesson-hint" id="lesson-hint-box">
+        <summary>$play_hint</summary>
+        <p id="lesson-hint"></p>
+      </details>
+    </section>
     <noscript><p class="play-notice">$play_no_js</p></noscript>
     <div class="workspace">
       <aside class="file-shelf" aria-labelledby="files-heading">
@@ -64,6 +88,7 @@
         <section class="code-pane" aria-label="$play_code">
           <header class="pane-bar">
             <h2 class="document-title"><svg aria-hidden="true"><use href="#file-icon"/></svg><span id="file-name">$starter_filename</span></h2>
+            <button type="button" class="reset-file" id="reset-file" hidden>$play_reset</button>
             <button type="button" class="close-file" id="close-file" aria-label="$play_close" title="$play_close" disabled><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
             <button type="button" class="run-button" id="run" aria-keyshortcuts="F5" disabled><svg aria-hidden="true"><use href="#run-icon"/></svg>$play_run <kbd aria-hidden="true">F5</kbd></button>
             <button type="button" class="stop-button" id="stop" disabled><svg aria-hidden="true"><use href="#stop-icon"/></svg>$play_stop</button>
@@ -71,6 +96,7 @@
           <div class="code-editor">
             <div class="line-gutter" aria-hidden="true"><pre id="line-numbers">1</pre></div>
             <div class="code-surface">
+              <div class="error-line-highlight" id="error-line-highlight" aria-hidden="true" hidden></div>
               <pre class="highlighted-code" id="highlighted-code" aria-hidden="true"></pre>
               <textarea id="source" aria-label="$play_code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" maxlength="65536">$starter_source</textarea>
             </div>

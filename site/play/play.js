@@ -1,9 +1,11 @@
 const { examples, starters, messages } = JSON.parse(document.getElementById("play-config").textContent);
 const ui = Object.fromEntries([
-  "examples", "file-list", "new-file", "open-file", "save-file", "file-picker", "file-name", "close-file",
-  "run", "stop", "source", "line-numbers", "highlighted-code", "console-view", "console-empty",
+  "examples", "file-list", "new-file", "open-file", "save-file", "file-picker", "file-name", "reset-file", "close-file",
+  "run", "stop", "source", "line-numbers", "highlighted-code", "error-line-highlight", "console-view", "console-empty",
   "program-output", "diagnostic", "program-input", "answer", "send-answer", "clear-output",
-  "run-status", "draft-status", "code-position", "show-error",
+  "run-status", "draft-status", "code-position", "show-error", "zoom-out", "zoom-in",
+  "lesson-banner", "lesson-chapter", "lesson-title", "lesson-pip", "lesson-body",
+  "lesson-challenge", "lesson-hint-box", "lesson-hint", "close-lesson",
 ].map(id => [id, document.getElementById(id)]));
 
 const language = document.documentElement.lang;
@@ -15,6 +17,9 @@ const maxEchoCharacters = 64 * 1024;
 const storagePrefix = `dinoscript.play.v1.${language}.`;
 const filePrefix = `${storagePrefix}file.`;
 const activeKey = `${storagePrefix}active`;
+const fontSizeKey = `${storagePrefix}fontSize`;
+const defaultFontPx = 15.6;
+let fontPx = defaultFontPx;
 
 let files = [];
 let active;
@@ -168,6 +173,29 @@ function updateFileLabel() {
   ui["file-name"].title = active.name;
   const currentLabel = ui["file-list"].querySelector("[aria-current] span");
   if (currentLabel) currentLabel.textContent = fileLabel(active);
+  const sample = active.example && Object.hasOwn(examples, active.example) ? examples[active.example] : null;
+  ui["reset-file"].hidden = !sample || active.text === sample.source;
+}
+
+function showLessonBanner(key) {
+  const sample = key && Object.hasOwn(examples, key) ? examples[key] : null;
+  if (!sample?.lesson) {
+    ui["lesson-banner"].hidden = true;
+    return;
+  }
+  const { chapter, title, pip, body, challenge, hint } = sample.lesson;
+  ui["lesson-chapter"].textContent = chapter;
+  ui["lesson-title"].textContent = title;
+  ui["lesson-pip"].textContent = `“${pip}”`;
+  ui["lesson-body"].replaceChildren(...body.map(text => {
+    const p = document.createElement("p");
+    p.textContent = text;
+    return p;
+  }));
+  ui["lesson-challenge"].textContent = challenge;
+  ui["lesson-hint"].textContent = hint;
+  ui["lesson-hint-box"].open = false;
+  ui["lesson-banner"].hidden = false;
 }
 
 function openExample(key, focus) {
@@ -175,10 +203,11 @@ function openExample(key, focus) {
   if (!Object.hasOwn(examples, key)) return;
   const existing = files.find(file => file.example === key && file.text === example.source);
   showFile(existing ?? createFile(unusedName(example.filename), example.source, key), focus);
+  showLessonBanner(key);
 }
 
 const keywords = new Set("let for in while do end function output if then else true false and or not".split(" "));
-const builtins = new Set(["print", "readint", "pause", "length", "at", "positions"]);
+const builtins = new Set(["print", "readint", "readtext", "pause", "random", "length", "at", "positions"]);
 const tokens = /#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"?|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+(?:\.[0-9]*)?(?:[eE][+-]?[0-9]+)?/g;
 
 function updateCode() {
@@ -214,6 +243,21 @@ function syncScroll() {
   const { scrollLeft, scrollTop } = ui.source;
   ui["highlighted-code"].style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`;
   ui["line-numbers"].style.transform = `translateY(${-scrollTop}px)`;
+  updateErrorLineHighlight();
+}
+
+function updateErrorLineHighlight() {
+  const box = ui["error-line-highlight"];
+  if (!diagnostic || diagnostic.source !== ui.source.value) {
+    box.hidden = true;
+    return;
+  }
+  const style = getComputedStyle(ui.source);
+  const lineHeight = parseFloat(style.lineHeight);
+  const padTop = parseFloat(style.paddingTop);
+  box.style.top = `${padTop + (diagnostic.line - 1) * lineHeight - ui.source.scrollTop}px`;
+  box.style.height = `${lineHeight}px`;
+  box.hidden = false;
 }
 
 function updatePosition() {
@@ -244,6 +288,7 @@ function appendOutput(text) {
 
 function updateDiagnosticButton() {
   ui["show-error"].hidden = !diagnostic || diagnostic.source !== ui.source.value;
+  updateErrorLineHighlight();
 }
 
 function goToError() {
@@ -272,6 +317,13 @@ function resetWorker() {
 function requestInput(kind) {
   prompt = kind;
   ui.answer.hidden = kind === "pause";
+  if (kind === "text") {
+    ui.answer.inputMode = "text";
+    ui.answer.placeholder = messages.textLabel;
+  } else if (kind === "number") {
+    ui.answer.inputMode = "numeric";
+    ui.answer.placeholder = messages.numberLabel;
+  }
   ui["send-answer"].textContent = kind === "pause" ? messages.continue : messages.enter;
   ui["program-input"].hidden = false;
   setStatus(kind);
@@ -327,6 +379,7 @@ function processMessage(message) {
       break;
     case "output": appendOutput(message.text); break;
     case "number":
+    case "text":
     case "pause": requestInput(message.kind); break;
     case "diagnostic": finishRun("fixError", message); break;
     case "done": finishRun("finished"); break;
@@ -367,6 +420,57 @@ function stopRun() {
   resetWorker();
   finishRun("stopped");
 }
+
+function setFontSize(px) {
+  fontPx = Math.min(26, Math.max(12, Math.round(px * 10) / 10));
+  document.querySelector(".workspace").style.setProperty("--code-type", `${fontPx}px/1.7 var(--mono)`);
+  store(fontSizeKey, String(fontPx));
+  updateErrorLineHighlight();
+}
+
+function validInt64(raw) {
+  const trimmed = raw.trim();
+  if (!/^[+-]?\d+$/.test(trimmed)) return false;
+  try {
+    const n = BigInt(trimmed);
+    return n >= -9223372036854775808n && n <= 9223372036854775807n;
+  } catch {
+    return false;
+  }
+}
+
+ui.source.addEventListener("keydown", event => {
+  if ((event.key === "Enter") && (event.ctrlKey || event.metaKey) && !event.altKey) {
+    event.preventDefault();
+    if (!event.repeat) beginRun();
+    return;
+  }
+  if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    const { selectionStart, selectionEnd } = ui.source;
+    ui.source.setRangeText("  ", selectionStart, selectionEnd, "end");
+    ui.source.dispatchEvent(new Event("input"));
+    return;
+  }
+  if (event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    const { value, selectionStart, selectionEnd } = ui.source;
+    const lineStart = value.lastIndexOf("\n", selectionStart - 1) + 1;
+    const line = value.slice(lineStart, selectionStart);
+    const trimmed = line.replace(/^[ \t]+/, "");
+    let indent = line.slice(0, line.length - trimmed.length);
+    if (trimmed.startsWith("function ") ||
+        ((trimmed.startsWith("if ") || trimmed.startsWith("else if ")) && trimmed.endsWith(" then")) ||
+        ((trimmed.startsWith("while ") || trimmed.startsWith("for ")) && trimmed.endsWith(" do")) ||
+        trimmed === "else") {
+      indent += "  ";
+    }
+    if (indent.length > 0) {
+      event.preventDefault();
+      ui.source.setRangeText("\n" + indent, selectionStart, selectionEnd, "end");
+      ui.source.dispatchEvent(new Event("input"));
+    }
+  }
+});
 
 ui.source.addEventListener("input", () => {
   active.text = ui.source.value;
@@ -417,6 +521,20 @@ ui["save-file"].addEventListener("click", () => {
   storeFile(active);
   updateFileLabel();
 });
+ui["reset-file"].addEventListener("click", () => {
+  const sample = active.example && Object.hasOwn(examples, active.example) ? examples[active.example] : null;
+  if (!sample || active.text === sample.source) return;
+  ui.source.value = sample.source;
+  active.text = sample.source;
+  storeFile(active);
+  updateFileLabel();
+  updateCode();
+  ui.source.focus({ preventScroll: true });
+});
+ui["close-lesson"].addEventListener("click", () => { ui["lesson-banner"].hidden = true; });
+ui["zoom-out"].addEventListener("click", () => setFontSize(fontPx - 1.5));
+ui["zoom-in"].addEventListener("click", () => setFontSize(fontPx + 1.5));
+ui.diagnostic.addEventListener("click", goToError);
 ui["close-file"].addEventListener("click", () => {
   if (active.text !== active.saved && !confirm(messages.closeEdited)) return;
   const index = files.indexOf(active);
@@ -431,12 +549,18 @@ ui["show-error"].addEventListener("click", goToError);
 ui["program-input"].addEventListener("submit", event => {
   event.preventDefault();
   if (!run || !prompt) return;
-  const text = prompt === "number" ? ui.answer.value : "";
+  const text = prompt === "pause" ? "" : ui.answer.value;
   if (encoder.encode(text).length > maxInputBytes) {
     setStatus("inputTooBig", "error");
     return;
   }
-  if (prompt === "number" && run.echoCharacters + text.length + 3 <= maxEchoCharacters) {
+  if (prompt === "number" && !validInt64(text)) {
+    setStatus("badNumber", "error");
+    ui.answer.select();
+    ui.answer.focus({ preventScroll: true });
+    return;
+  }
+  if ((prompt === "number" || prompt === "text") && run.echoCharacters + text.length + 3 <= maxEchoCharacters) {
     appendOutput(`> ${text}\n`);
     run.echoCharacters += text.length + 3;
   }
@@ -445,11 +569,22 @@ ui["program-input"].addEventListener("submit", event => {
   worker.postMessage({ kind: "answer", text });
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "F5" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+  if ((event.key === "F5" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) ||
+      (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey)) {
     event.preventDefault();
     if (!event.repeat) beginRun();
   }
 });
+
+try {
+  const savedFont = parseFloat(localStorage.getItem(fontSizeKey));
+  if (Number.isFinite(savedFont)) setFontSize(savedFont);
+} catch {
+  // Ignore unavailable storage.
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 
 showFile(restoreFiles());
 const url = new URL(location.href);

@@ -195,7 +195,18 @@ def render_playground(output, guide, play, values, play_assets):
         examples[key] = {"filename": Path(path).name, "source": (examples_dir / path).read_text(encoding="utf-8")}
         options.append(f'<option value="{key}">{escape(title)}</option>')
     for index, lesson in enumerate(guide["pages"], 1):
-        examples[f"lesson-{index}"] = {"filename": f'{play["lesson_file"]} {index}.ds', "source": lesson["code"]}
+        examples[f"lesson-{index}"] = {
+            "filename": f'{play["lesson_file"]} {index}.ds',
+            "source": lesson["code"],
+            "lesson": {
+                "chapter": lesson["chapter"],
+                "title": lesson["title"],
+                "pip": lesson["pip"],
+                "body": lesson["body"],
+                "challenge": lesson["challenge"],
+                "hint": lesson["hint"],
+            },
+        }
     messages = play["messages"]
     config = {"examples": examples, "starters": ["hello", "counting", "decisions", "number-magic"], "messages": messages}
     starter = examples["hello"]
@@ -219,6 +230,54 @@ def render_playground(output, guide, play, values, play_assets):
     })
     (output / "play").mkdir(exist_ok=True)
     (output / "play" / "index.html").write_text(markup, encoding="utf-8")
+    manifest = {
+        "name": f"Dinoscript · {play['labels']['play_title']}",
+        "short_name": "Dinoscript",
+        "description": play["labels"]["play_description"],
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#fffaf0",
+        "theme_color": "#245941",
+        "icons": [{"src": f"{assets}pip.png", "sizes": "512x512", "type": "image/png"}],
+    }
+    (output / "play" / "manifest.webmanifest").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    precache = [
+        "./",
+        "index.html",
+        "manifest.webmanifest",
+        f"{assets}styles.css",
+        f"{assets}pip.png",
+        f"{assets}{play_assets}/play.css",
+        f"{assets}{play_assets}/play.js",
+        f"{assets}{play_assets}/play-worker.js",
+        f"{assets}{play_assets}/wasm_exec.js",
+        f"{assets}{play_assets}/dinoscript.wasm",
+    ]
+    sw = f"""const CACHE = "dinoscript-{Path(play_assets).name}-{language}";
+const ASSETS = {json.dumps(precache)};
+
+self.addEventListener("install", event => {{
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+}});
+
+self.addEventListener("activate", event => {{
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+}});
+
+self.addEventListener("fetch", event => {{
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    caches.match(event.request).then(cached => cached || fetch(event.request))
+  );
+}});
+"""
+    (output / "play" / "sw.js").write_text(sw, encoding="utf-8")
 
 
 def build_edition(language, tag, book_dir, output, linux_release, play_assets):

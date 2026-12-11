@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
+	"math/rand/v2"
 	"strconv"
 	"strings"
 	"time"
@@ -24,13 +26,16 @@ const (
 	executionTime  = 2 * time.Second
 )
 
-// Console connects a program to its host. Input waits for one line. Pause is
-// optional and lets interactive hosts handle Enter separately. If Pause is nil,
-// a pause consumes a line from Input. Both callbacks must respect cancellation.
+// Console connects a program to its host. Input waits for one line. ReadText
+// is optional and lets interactive hosts prompt for text separately from whole
+// numbers; if nil, readtext() reads from Input. Pause is optional and lets
+// interactive hosts handle Enter separately; if nil, a pause consumes a line
+// from Input. All callbacks must respect cancellation.
 type Console struct {
-	Input  func(context.Context) (string, error)
-	Pause  func(context.Context) error
-	Output func(string)
+	Input    func(context.Context) (string, error)
+	ReadText func(context.Context) (string, error)
+	Pause    func(context.Context) error
+	Output   func(string)
 }
 
 // Run parses and executes one program in a fresh environment.
@@ -252,17 +257,30 @@ func (r *runner) call(expr *expression, locals map[string]value) (value, error) 
 		return r.readInt(expr.at.span)
 	}
 	function, found := r.functions[name]
+	if name == "readtext" && !found {
+		if len(expr.args) != 0 {
+			return value{}, problem(expr.at.span, "Use readtext() with nothing inside the parentheses.")
+		}
+		return r.readText(expr.at.span)
+	}
 	if name == "pause" && !found {
 		if len(expr.args) != 0 {
 			return value{}, problem(expr.at.span, "Use pause() with nothing inside the parentheses.")
 		}
 		return value{}, r.pause(expr.at.span)
 	}
+	if name == "random" && !found {
+		return r.randomCall(expr, locals)
+	}
 	if !found && (name == "at" || name == "length" || name == "positions") {
 		return r.listCall(expr, locals)
 	}
 	if name != "print" {
 		if !found {
+			lower := strings.ToLower(name)
+			if lower != name && isBuiltinName(lower) {
+				return value{}, problem(expr.at.span, "Write %q in lowercase.", lower)
+			}
 			return value{}, problem(expr.at.span, "I can't find the function %q. Define it above this call.", name)
 		}
 		if len(expr.args) != len(function.parameters) {
@@ -342,6 +360,55 @@ func (r *runner) pause(at Span) error {
 	}
 	_, err := r.readLine(at, input, "pause() needs input so it can wait for Enter.", "pause() needs another input line to continue.")
 	return err
+}
+
+func isBuiltinName(name string) bool {
+	switch name {
+	case "print", "readint", "readtext", "pause", "random", "length", "at", "positions":
+		return true
+	default:
+		return false
+	}
+}
+
+func (r *runner) randomCall(expr *expression, locals map[string]value) (value, error) {
+	if len(expr.args) != 2 {
+		return value{}, problem(expr.at.span, "%s expects %d argument(s). This call gives it %d.", "random", 2, len(expr.args))
+	}
+	low, err := r.requireValue(expr.args[0], locals)
+	if err != nil {
+		return value{}, err
+	}
+	high, err := r.requireValue(expr.args[1], locals)
+	if err != nil {
+		return value{}, err
+	}
+	if low.kind != intValue || high.kind != intValue {
+		return value{}, problem(expr.at.span, "Give random two whole numbers, such as random(1, 6).")
+	}
+	if low.num > high.num {
+		return value{}, problem(expr.at.span, "In random(low, high), the first number must be less than or equal to the second.")
+	}
+	span := uint64(high.num) - uint64(low.num)
+	if span == math.MaxUint64 {
+		return integer(int64(rand.Uint64())), nil
+	}
+	return integer(low.num + int64(rand.Uint64N(span+1))), nil
+}
+
+func (r *runner) readText(at Span) (value, error) {
+	input := r.console.Input
+	if r.console.ReadText != nil {
+		input = r.console.ReadText
+	}
+	line, err := r.readLine(at, input, "readtext() needs text, but there is no input.", "readtext() needs another line of text.")
+	if err != nil {
+		return value{}, err
+	}
+	if len(line) > MaxInputBytes {
+		return value{}, problem(at, "That answer is too long. Try a shorter reply.")
+	}
+	return value{kind: textValue, text: line}, nil
 }
 
 func (r *runner) readInt(at Span) (value, error) {

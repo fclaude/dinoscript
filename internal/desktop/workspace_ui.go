@@ -18,15 +18,16 @@ import (
 var pipPortrait []byte
 
 const (
-	cream unison.Color = 0xfffffcf2
-	paper unison.Color = 0xfffffefa
-	shelf unison.Color = 0xfff1e8cb
-	sage  unison.Color = 0xffeef3e9
-	ink   unison.Color = 0xff25364b
-	muted unison.Color = 0xff58645f
-	edge  unison.Color = 0xffc8c5b7
-	focus unison.Color = 0xff365d87
-	coral unison.Color = 0xffc34630
+	cream     unison.Color = 0xfffffcf2
+	paper     unison.Color = 0xfffffefa
+	shelf     unison.Color = 0xfff1e8cb
+	sage      unison.Color = 0xffeef3e9
+	ink       unison.Color = 0xff25364b
+	muted     unison.Color = 0xff58645f
+	edge      unison.Color = 0xffc8c5b7
+	focus     unison.Color = 0xff365d87
+	coral     unison.Color = 0xffc34630
+	errorTint unison.Color = 0xffffece8
 )
 
 var (
@@ -244,12 +245,14 @@ func (e *editor) styleTab(t *fileTab) {
 func (e *editor) workspace() *unison.Panel {
 	work := surface(paper, 1, geom.Insets{})
 	work.SetLayoutData(fill(true))
-	top := surface(paper, 4, geom.NewSymmetricInsets(14, 8))
+	top := surface(paper, 5, geom.NewSymmetricInsets(14, 8))
 	top.SetLayoutData(fill(false))
 	e.fileTitle = label(e.text("Untitled.ds"), unison.MonospacedFont.Face().Font(15), ink)
 	e.fileTitle.Drawable = smallIcon(unison.DocumentSVG)
 	e.fileTitle.SetLayoutData(fill(false))
 	top.AddChild(e.fileTitle)
+	e.reset = e.toolButton("Reset", nil, e.resetTab)
+	e.reset.SetEnabled(false)
 	closeFile := toolButton("×", nil, e.closeTab)
 	e.describeButton(closeFile, "Close file")
 	top.AddChild(closeFile)

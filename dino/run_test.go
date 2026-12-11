@@ -44,6 +44,29 @@ func TestRunPrograms(t *testing.T) {
 		), "21 4 1\n"},
 		{"function without result", lines("function sayHi()", "  print(\"Hi\")", "end function", "sayHi()"), "Hi\n"},
 		{"user-defined pause", lines("function pause(n)", "  output n", "end function", "print(pause(7))"), "7\n"},
+		{"else if chain", lines(
+			"let n = 15",
+			"if n % 3 = 0 and n % 5 = 0 then",
+			"  print(\"Roar Stomp\")",
+			"else if n % 3 = 0 then",
+			"  print(\"Roar\")",
+			"else if n % 5 = 0 then",
+			"  print(\"Stomp\")",
+			"else",
+			"  print(n)",
+			"end if",
+		), "Roar Stomp\n"},
+		{"else if middle branch", lines(
+			"let x = 2",
+			"if x = 1 then",
+			"  print(\"one\")",
+			"else if x = 2 then",
+			"  print(\"two\")",
+			"else",
+			"  print(\"other\")",
+			"end if",
+		), "two\n"},
+		{"random single value", "print(random(7, 7))", "7\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := collect(context.Background(), tt.source, nil)
@@ -75,6 +98,17 @@ func TestDiagnostics(t *testing.T) {
 		{"missing input", "readint()", "there is no input", 1, 1},
 		{"missing pause input", "pause()", "needs input", 1, 1},
 		{"pause arity", "pause(1)", "nothing inside the parentheses", 1, 1},
+		{"missing let on assignment", lines("let berries = 4", "berries = berries - 2"), "Start this line with let to set \"berries\"", 2, 1},
+		{"double equals", "if 1 == 1 then\nend if", "single = to compare", 1, 6},
+		{"single quotes", "print('hi')", "double quotes", 1, 7},
+		{"curly quotes", "print(“hi”)", "straight double quotes", 1, 7},
+		{"uppercase keyword", "Let x = 1", "Write \"let\" in lowercase", 1, 1},
+		{"uppercase builtin", "Print(1)", "Write \"print\" in lowercase", 1, 1},
+		{"missing end if on else if", lines("if false then", "  print(1)", "else if true then", "  print(2)"), "Add \"end if\"", 1, 1},
+		{"random range", "print(random(5, 2))", "less than or equal", 1, 7},
+		{"random types", "print(random(1, \"6\"))", "two whole numbers", 1, 7},
+		{"readtext arity", "readtext(1)", "nothing inside the parentheses", 1, 1},
+		{"missing readtext input", "readtext()", "there is no input", 1, 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := collect(context.Background(), tt.source, nil)
@@ -109,6 +143,16 @@ func TestRunInput(t *testing.T) {
 	_, err = collect(context.Background(), "readint()", func(context.Context) (string, error) { return "five", nil })
 	if err == nil || !strings.Contains(err.Error(), "isn't a whole number") {
 		t.Fatalf("invalid input returned %v", err)
+	}
+	textOut, err := collect(context.Background(), "let name = readtext()\nprint(\"Hi, \", name, \"!\")", func(context.Context) (string, error) { return "Pip", nil })
+	if err != nil || textOut != "Hi, Pip!\n" {
+		t.Fatalf("readtext output = %q, error = %v", textOut, err)
+	}
+	for range 20 {
+		out, err := collect(context.Background(), "print(random(1, 3))", nil)
+		if err != nil || (out != "1\n" && out != "2\n" && out != "3\n") {
+			t.Fatalf("random(1, 3) = %q, error = %v", out, err)
+		}
 	}
 }
 

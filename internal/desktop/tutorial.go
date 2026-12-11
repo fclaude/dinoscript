@@ -71,6 +71,9 @@ func (r *tutorialReader) build() {
 		if number == 0 {
 			return r.editor.text("Cover")
 		}
+		if number > len(r.guide.Pages) {
+			return r.editor.text("Cheat sheet")
+		}
 		return fmt.Sprintf("%d. %s", number, r.guide.Pages[number-1].Title)
 	}
 	r.contents.ChoiceMadeCallback = func(_ *unison.PopupMenu[int], _, page int) { r.showPage(page) }
@@ -131,7 +134,7 @@ func (r *tutorialReader) showGuide(guide book.Guide) {
 	r.window.SetTitle(guide.Title)
 	r.contents.Accessibility.Name = e.text("Choose a lesson")
 	r.contents.RemoveAllItems()
-	for number := 0; number <= len(guide.Pages); number++ {
+	for number := 0; number <= len(guide.Pages)+1; number++ {
 		r.contents.AddItem(number)
 	}
 	for _, control := range []struct {
@@ -141,18 +144,19 @@ func (r *tutorialReader) showGuide(guide book.Guide) {
 		control.button.SetTitle(e.text(control.title))
 		control.button.MarkForLayoutAndRedraw()
 	}
-	r.showPage(min(r.page, len(guide.Pages)))
+	r.showPage(min(r.page, len(guide.Pages)+1))
 }
 
 func (r *tutorialReader) showPage(number int) {
-	if number < 0 || number > len(r.guide.Pages) {
+	lastPage := len(r.guide.Pages) + 1
+	if number < 0 || number > lastPage {
 		return
 	}
 	r.page = number
 	r.contents.Select(number)
 	r.previous.SetEnabled(number > 0)
-	r.next.SetEnabled(number < len(r.guide.Pages))
-	r.tryCode.SetEnabled(number > 0)
+	r.next.SetEnabled(number < lastPage)
+	r.tryCode.SetEnabled(number > 0 && number <= len(r.guide.Pages))
 	r.body.RemoveAllChildren()
 	text := r.editor.text
 
@@ -161,16 +165,50 @@ func (r *tutorialReader) showPage(number int) {
 		r.addArt(r.guide.CoverArt, r.guide.CoverAlt)
 		r.addText(r.guide.Welcome + "\n\n" + text("Choose **Next** to begin, or pick a lesson from the list."))
 		r.setStatus("Cover")
+	} else if number == lastPage {
+		r.addText(text("cheat_sheet_markdown"))
+		r.setStatus("Cheat sheet")
 	} else {
 		lesson := r.guide.Pages[number-1]
 		r.addText(fmt.Sprintf("**%s**\n\n# %s\n\n> %s\n\n%s",
 			lesson.Chapter, lesson.Title, lesson.Pip, strings.Join(lesson.Body, "\n\n")))
 		r.addArt(lesson.Art, lesson.Alt)
-		r.addText("```text\n" + lesson.Code + "```\n\n## " + text("Try it") + "\n\n" + lesson.Challenge + "\n\n## " + text("Pip's hint") + "\n\n" + lesson.Hint)
+		r.addText("```text\n" + lesson.Code + "```\n\n## " + text("Try it") + "\n\n" + lesson.Challenge)
+		r.addHintToggle(lesson.Hint)
 		r.setStatus("Lesson %d of %d", number, len(r.guide.Pages))
 	}
 	r.body.MarkForLayoutAndRedraw()
 	r.scroll.SetPosition(0, 0)
+}
+
+func (r *tutorialReader) addHintToggle(hint string) {
+	if hint == "" {
+		return
+	}
+	text := r.editor.text
+	shown := false
+	var hintPanel *unison.Markdown
+	toggle := toolButton(text("Show Pip's hint"), nil, nil)
+	toggle.ClickCallback = func() {
+		shown = !shown
+		if shown {
+			toggle.SetTitle(text("Hide Pip's hint"))
+			hintPanel = unison.NewMarkdown(true)
+			hintPanel.SetFocusable(true)
+			hintPanel.SetLayoutData(fill(false))
+			hintPanel.SetContent("## "+text("Pip's hint")+"\n\n"+hint, 500)
+			r.body.AddChild(hintPanel)
+		} else {
+			toggle.SetTitle(text("Show Pip's hint"))
+			if hintPanel != nil {
+				hintPanel.RemoveFromParent()
+				hintPanel = nil
+			}
+		}
+		toggle.MarkForLayoutAndRedraw()
+		r.body.MarkForLayoutAndRedraw()
+	}
+	r.body.AddChild(toggle)
 }
 
 func (r *tutorialReader) addText(contents string) {
@@ -207,7 +245,7 @@ func (r *tutorialReader) addArt(name, description string) {
 }
 
 func (r *tutorialReader) loadCode() {
-	if r.page == 0 {
+	if r.page == 0 || r.page > len(r.guide.Pages) {
 		return
 	}
 	lesson := r.guide.Pages[r.page-1]

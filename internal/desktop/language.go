@@ -13,8 +13,59 @@ import (
 const systemLanguage locale.Language = "system"
 
 var uiMessages = map[locale.Language]map[string]string{
+	locale.English: englishUI,
 	locale.Spanish: spanishUI,
 	locale.Polish:  polishUI,
+}
+
+var englishUI = map[string]string{
+	"cheat_sheet_markdown": `# Pip's Pocket Cheat Sheet
+
+> Keep this handy when you invent your own games and puzzles!
+
+### Show text & ask questions
+` + "```text\n" + `print("Hello, ", name, "!")
+let n = readint()       # asks for a whole number
+let word = readtext()   # asks for text
+pause()                 # waits for Enter
+let roll = random(1, 6) # picks a whole number from 1 to 6
+` + "```" + `
+
+### Remember values with let
+` + "```text\n" + `let score = 0
+let score = score + 1
+` + "```" + `
+
+### Make choices with if
+` + "```text\n" + `if score >= 10 then
+  print("You win!")
+else if score >= 5 then
+  print("Close!")
+else
+  print("Try again!")
+end if
+` + "```" + `
+
+### Repeat with while and for
+` + "```text\n" + `let count = 1
+while count <= 5 do
+  print(count)
+  let count = count + 1
+end while
+
+for n in [2, 4, 6] do
+  print(n)
+end for
+` + "```" + `
+
+### Make your own function
+` + "```text\n" + `function double(x)
+  output x * 2
+end function
+` + "```" + `
+
+### Handy operators
+` + "`+` `-` `*` `/` (decimal) · `//` (whole division) · `%` (remainder) · `=` `!=` `<` `<=` `>` `>=` · `and` `or` `not`",
 }
 
 // A status argument which must be translated with the surrounding message.

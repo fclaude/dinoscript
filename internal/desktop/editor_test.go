@@ -442,3 +442,83 @@ func TestReadSingleDocumentDraft(t *testing.T) {
 		t.Errorf("recovered tab = %+v, want %+v", session.Tabs[0], want)
 	}
 }
+
+func TestKidFriendlyEditorFeatures(t *testing.T) {
+	draftPath := filepath.Join(t.TempDir(), "draft.json")
+	var app *editor
+	var startupErr error
+	screen, err := unison.StartHeadless(
+		unison.HeadlessConfig{Width: 1024, Height: 768, SyncTimeout: 5 * time.Second},
+		unison.QuitAfterLastWindowClosedCallback(func() bool { return false }),
+		unison.StartupFinishedCallback(func() { app, startupErr = newEditor(draftPath, &testDialogs{}, locale.English) }),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { screen.Stop() })
+	if startupErr != nil || app == nil {
+		t.Fatalf("create editor: %v", startupErr)
+	}
+	assert := func(description string, condition func() bool) {
+		t.Helper()
+		var ok bool
+		if !screen.Do(func() { ok = condition() }) || !ok {
+			t.Fatalf("%s", description)
+		}
+	}
+	wait := func(status string) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		var got string
+		for time.Now().Before(deadline) {
+			if screen.Do(func() { got = app.status.String() }) && strings.HasPrefix(got, status) {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("waiting for status %q, got %q", status, got)
+	}
+	replaceCode := func(source string) {
+		screen.Click(screen.PanelCenter(app.source))
+		screen.KeyPress(unison.KeyA, mod.Control)
+		screen.Type(source)
+	}
+
+	// Editing a starter tab enables Reset, and Reset restores the original code.
+	var original string
+	screen.Do(func() { original = app.source.Text() })
+	replaceCode("print(\"Changed\")")
+	assert("Reset should be enabled after editing a starter example", func() bool { return app.reset.Enabled() })
+	screen.Click(screen.PanelCenter(app.reset))
+	assert("Reset should restore starter code and disable itself", func() bool {
+		return app.source.Text() == original && !app.reset.Enabled()
+	})
+
+	// Ctrl+Enter runs code, and bad readint() input gently re-prompts instead of crashing.
+	replaceCode("let n = readint()\nprint(n * 2)")
+	screen.KeyPress(unison.KeyReturn, mod.OSMenuCommand())
+	wait("Enter a whole number")
+	screen.Type("oops")
+	screen.KeyPress(unison.KeyReturn, mod.None)
+	wait("Please enter a whole number")
+	assert("invalid number input should keep the program running and input active", func() bool {
+		return app.active != nil && app.input.Enabled()
+	})
+	screen.Type("6")
+	screen.KeyPress(unison.KeyReturn, mod.None)
+	wait("Finished.")
+	assert("retrying with a valid number should complete the program", func() bool {
+		return app.output.Text() == "> 6\n12\n"
+	})
+
+	// readtext() prompts for text and echoes it.
+	replaceCode("let name = readtext()\nprint(\"Hi, \", name)")
+	screen.KeyPress(unison.KeyF5, mod.None)
+	wait("Type your answer")
+	screen.Type("Pip")
+	screen.KeyPress(unison.KeyReturn, mod.None)
+	wait("Finished.")
+	assert("readtext should read a text line", func() bool {
+		return app.output.Text() == "> Pip\nHi, Pip\n"
+	})
+}

@@ -10,6 +10,9 @@
     "play_open": "Open",
     "play_save": "Save",
     "play_save_hint": "Download this program as a .ds file",
+    "play_reset": "Reset",
+    "play_smaller": "Smaller text",
+    "play_larger": "Larger text",
     "play_close": "Close file",
     "play_run": "Run",
     "play_stop": "Stop",
@@ -17,9 +20,13 @@
     "play_code": "Code",
     "play_output": "Output",
     "play_input_label": "Enter a whole number",
+    "play_text_label": "Type your answer",
     "play_error_jump": "Go to error",
     "play_saved_here": "Drafts saved in this browser",
-    "play_no_js": "Turn on JavaScript to run Dinoscript in your browser."
+    "play_no_js": "Turn on JavaScript to run Dinoscript in your browser.",
+    "play_hide_lesson": "Hide lesson",
+    "play_try_it": "Try it",
+    "play_hint": "Pip’s hint"
   },
   "messages": {
     "ready": "Ready to run.",
@@ -28,6 +35,10 @@
     "loading": "Starting Dinoscript…",
     "running": "Running…",
     "number": "Enter a whole number in Output.",
+    "text": "Type your answer in Output.",
+    "numberLabel": "Enter a whole number",
+    "textLabel": "Type your answer",
+    "badNumber": "Please enter a whole number, such as 7.",
     "pause": "Press Enter to continue.",
     "continue": "Continue",
     "enter": "Enter",
@@ -48,9 +59,9 @@
     "hello": ["Hello, dinosaur!", "hello.ds"],
     "decisions": ["Make a decision", "decisions.ds"],
     "counting": ["Count with a loop", "counting.ds"],
-    "fibonacci": ["Fibonacci numbers", "fibonacci.ds"],
-    "prime": ["Is it prime?", "prime.ds"],
     "number-magic": ["Pip Reads Your Mind", "number-magic.ds"],
-    "rock-paper-scissors": ["Rock, Paper, Scissors", "rock-paper-scissors.ds"]
+    "rock-paper-scissors": ["Rock, Paper, Scissors", "rock-paper-scissors.ds"],
+    "fibonacci": ["Fibonacci numbers", "fibonacci.ds"],
+    "prime": ["Is it prime?", "prime.ds"]
   }
 }

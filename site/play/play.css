@@ -35,6 +35,47 @@
   margin-bottom: 1.25rem;
 }
 .play-heading h1 { font-size: clamp(2.35rem, 5vw, 3.55rem); }
+.play-controls { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.zoom-controls { display: inline-flex; gap: 0.3rem; }
+.zoom-controls button {
+  font: 650 0.9rem/1.2 system-ui, sans-serif;
+  color: var(--work-ink);
+  background: var(--work-paper);
+  border: 1px solid var(--work-edge);
+  border-radius: 0.6rem;
+  min-height: 2.4rem;
+  padding: 0.48rem 0.7rem;
+  cursor: pointer;
+}
+.zoom-controls button:hover { background: #f8f3e4; border-color: #a79d7b; }
+.lesson-banner {
+  background: var(--work-paper);
+  border: 1px solid var(--work-edge);
+  border-inline-start: 4px solid var(--work-coral);
+  border-radius: 0.85rem;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.1rem;
+  color: var(--work-ink);
+}
+.lesson-banner-head { display: flex; align-items: start; justify-content: space-between; gap: 0.75rem; }
+.lesson-eyebrow { font-size: 0.75rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--work-coral); }
+.lesson-banner h2 { font-size: 1.35rem; margin-top: 0.15rem; }
+.lesson-banner-head button {
+  border: 1px solid var(--work-edge);
+  background: transparent;
+  color: var(--work-ink);
+  border-radius: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.lesson-pip { margin-top: 0.5rem; color: var(--work-muted); font-style: italic; }
+.lesson-body p { margin-top: 0.45rem; }
+.lesson-challenge { margin-top: 0.65rem; }
+.lesson-hint { margin-top: 0.6rem; border: 1px solid var(--work-edge); border-radius: 0.55rem; padding: 0.45rem 0.75rem; background: #fbf7ea; }
+.lesson-hint summary { cursor: pointer; font-weight: 700; }
+.lesson-hint p { margin-top: 0.35rem; }
 .play-select { position: relative; max-width: 100%; }
 .play-select::after {
   content: "";
@@ -202,6 +243,13 @@
 }
 .line-gutter pre { color: #697168; text-align: right; padding-inline: 0.25rem 0.75rem; }
 .code-surface { position: relative; overflow: hidden; }
+.error-line-highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #ffece8;
+  pointer-events: none;
+}
 .highlighted-code, .code-editor textarea {
   position: absolute;
   inset: 0;
@@ -234,7 +282,8 @@
 .console-empty img { width: 3.25rem; flex: 0 0 3.25rem; }
 .console-empty p { font-size: 0.95rem; }
 .program-output, .program-diagnostic { font: var(--code-type); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.program-diagnostic { color: #943522; font-weight: 650; }
+.program-diagnostic { color: #943522; font-weight: 650; cursor: pointer; }
+.program-diagnostic:hover { text-decoration: underline; }
 .program-input {
   display: flex;
   gap: 0.55rem;

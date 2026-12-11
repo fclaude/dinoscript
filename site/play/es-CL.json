@@ -10,6 +10,9 @@
     "play_open": "Abrir",
     "play_save": "Guardar",
     "play_save_hint": "Descarga este programa como archivo .ds",
+    "play_reset": "Restaurar",
+    "play_smaller": "Reducir el tamaño del texto",
+    "play_larger": "Aumentar el tamaño del texto",
     "play_close": "Cerrar archivo",
     "play_run": "Ejecutar",
     "play_stop": "Detener",
@@ -17,9 +20,13 @@
     "play_code": "Código",
     "play_output": "Salida",
     "play_input_label": "Ingresa un número entero",
+    "play_text_label": "Escribe tu respuesta",
     "play_error_jump": "Ir al error",
     "play_saved_here": "Borradores guardados en este navegador",
-    "play_no_js": "Activa JavaScript para ejecutar Dinoscript en tu navegador."
+    "play_no_js": "Activa JavaScript para ejecutar Dinoscript en tu navegador.",
+    "play_hide_lesson": "Ocultar lección",
+    "play_try_it": "Ponlo a prueba",
+    "play_hint": "Pista de Pip"
   },
   "messages": {
     "ready": "Listo para ejecutar.",
@@ -28,6 +35,10 @@
     "loading": "Iniciando Dinoscript…",
     "running": "Ejecutando…",
     "number": "Ingresa un número entero en Salida.",
+    "text": "Escribe tu respuesta en Salida.",
+    "numberLabel": "Ingresa un número entero",
+    "textLabel": "Escribe tu respuesta",
+    "badNumber": "Ingresa un número entero, como 7.",
     "pause": "Presiona Enter para continuar.",
     "continue": "Continuar",
     "enter": "Enviar",
@@ -48,9 +59,9 @@
     "hello": ["¡Hola, dinosaurio!", "es-CL/hola.ds"],
     "decisions": ["Toma una decisión", "es-CL/decisiones.ds"],
     "counting": ["Cuenta con un ciclo", "es-CL/contar.ds"],
-    "fibonacci": ["Serie de Fibonacci", "es-CL/serie-fibonacci.ds"],
-    "prime": ["¿Es primo?", "es-CL/primo.ds"],
     "number-magic": ["Pip lee tu mente", "es-CL/numero-secreto.ds"],
-    "rock-paper-scissors": ["Cachipún", "es-CL/cachipun.ds"]
+    "rock-paper-scissors": ["Cachipún", "es-CL/cachipun.ds"],
+    "fibonacci": ["Serie de Fibonacci", "es-CL/serie-fibonacci.ds"],
+    "prime": ["¿Es primo?", "es-CL/primo.ds"]
   }
 }

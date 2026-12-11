@@ -156,20 +156,29 @@ func (p *parser) statement(nested bool) statement {
 			p.fail(s.start, "Use output inside a function. Use print to show a result here.")
 		}
 		s.value = p.expression(1)
-	case "if", "while":
+	case "if":
 		p.next()
 		s.value = p.expression(1)
-		if s.start.text == "if" {
-			p.require("then")
-		} else {
-			p.require("do")
-		}
+		p.require("then")
 		p.lineBreak(false)
 		s.body = p.block(true)
-		if s.start.text == "if" && p.accept("else") {
-			p.lineBreak(false)
-			s.alternate = p.block(true)
+		if p.accept("else") {
+			if p.peek().text == "if" {
+				s.alternate = []statement{p.elseIf(s.start)}
+			} else {
+				p.lineBreak(false)
+				s.alternate = p.block(true)
+				p.closeBlock(s.start)
+			}
+		} else {
+			p.closeBlock(s.start)
 		}
+	case "while":
+		p.next()
+		s.value = p.expression(1)
+		p.require("do")
+		p.lineBreak(false)
+		s.body = p.block(true)
 		p.closeBlock(s.start)
 	case "function":
 		p.next()
@@ -203,9 +212,44 @@ func (p *parser) statement(nested bool) statement {
 		p.insideFunction = false
 		p.closeBlock(s.start)
 	default:
+		if s.start.kind == word {
+			lower := strings.ToLower(s.start.text)
+			if lower != s.start.text && (reserved(lower) || lower == "for") {
+				p.fail(s.start, "Write %q in lowercase.", lower)
+				break
+			}
+			if !reserved(s.start.text) && p.pos+1 < len(p.tokens) && p.tokens[p.pos+1].text == "=" {
+				p.fail(s.start, "Start this line with let to set %q.", s.start.text)
+				break
+			}
+		}
 		s.value = p.expression(1)
 	}
 	p.lineBreak(true)
+	return s
+}
+
+func (p *parser) elseIf(outerStart token) statement {
+	if !p.enter() {
+		return statement{}
+	}
+	defer func() { p.depth-- }()
+	s := statement{start: p.next()}
+	s.value = p.expression(1)
+	p.require("then")
+	p.lineBreak(false)
+	s.body = p.block(true)
+	if p.accept("else") {
+		if p.peek().text == "if" {
+			s.alternate = []statement{p.elseIf(outerStart)}
+		} else {
+			p.lineBreak(false)
+			s.alternate = p.block(true)
+			p.closeBlock(outerStart)
+		}
+	} else {
+		p.closeBlock(outerStart)
+	}
 	return s
 }
 

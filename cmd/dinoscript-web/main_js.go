@@ -46,8 +46,9 @@ func (r *execution) run(source string, language locale.Language) error {
 				r.flush()
 			}
 		},
-		Input: func(context.Context) (string, error) { return r.read("number"), nil },
-		Pause: func(context.Context) error { r.read("pause"); return nil },
+		Input:    func(context.Context) (string, error) { return r.read("number"), nil },
+		ReadText: func(context.Context) (string, error) { return r.read("text"), nil },
+		Pause:    func(context.Context) error { r.read("pause"); return nil },
 	})
 	r.flush()
 	return err

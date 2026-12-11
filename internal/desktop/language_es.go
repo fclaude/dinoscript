@@ -75,4 +75,58 @@ var spanishUI = map[string]string{
 	"Lesson %02d.ds":               "Lección %02d.ds",
 	"Press F5 to run your lesson.": "Presiona F5 para ejecutar el código de la lección.",
 	"Couldn't save the PDF.":       "No se pudo guardar el PDF.",
+	"Reset":                        "Restaurar",
+	"Reset %s.":                    "Se restauró %s.",
+	"Type your answer and press Enter.":        "Escribe tu respuesta y presiona Enter.",
+	"Please enter a whole number, such as 7.":  "Ingresa un número entero, como 7.",
+	"Show Pip's hint":                          "Ver pista de Pip",
+	"Hide Pip's hint":                          "Ocultar pista de Pip",
+	"Cheat sheet":                              "Guía rápida",
+	"cheat_sheet_markdown": `# Guía rápida de Pip
+
+> ¡Ten esto a mano cuando inventes tus propios juegos y acertijos!
+
+### Mostrar texto y hacer preguntas
+` + "```text\n" + `print("¡Hola, ", nombre, "!")
+let n = readint()       # pide un número entero
+let texto = readtext()  # pide un texto
+pause()                 # espera a que presiones Enter
+let dado = random(1, 6) # elige un número entero del 1 al 6
+` + "```" + `
+
+### Guardar valores con let
+` + "```text\n" + `let puntos = 0
+let puntos = puntos + 1
+` + "```" + `
+
+### Tomar decisiones con if
+` + "```text\n" + `if puntos >= 10 then
+  print("¡Ganaste!")
+else if puntos >= 5 then
+  print("¡Casi!")
+else
+  print("¡Inténtalo de nuevo!")
+end if
+` + "```" + `
+
+### Repetir con while y for
+` + "```text\n" + `let cuenta = 1
+while cuenta <= 5 do
+  print(cuenta)
+  let cuenta = cuenta + 1
+end while
+
+for n in [2, 4, 6] do
+  print(n)
+end for
+` + "```" + `
+
+### Crear tu propia función
+` + "```text\n" + `function doble(x)
+  output x * 2
+end function
+` + "```" + `
+
+### Operadores útiles
+` + "`+` `-` `*` `/` (decimal) · `//` (división entera) · `%` (resto) · `=` `!=` `<` `<=` `>` `>=` · `and` `or` `not`",
 }

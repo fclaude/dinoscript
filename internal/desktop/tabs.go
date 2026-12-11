@@ -31,7 +31,7 @@ func (e *editor) restoreTabs() {
 	if !ok {
 		for i, index := range []int{0, 2, 1, numberMagicExample} {
 			name, source := e.sample(index)
-			session.Tabs = append(session.Tabs, draft{Name: name, Color: i, Text: source, SavedText: source})
+			session.Tabs = append(session.Tabs, draft{Name: name, Color: i, Text: source, SavedText: source, DefaultText: source})
 		}
 	}
 	for _, d := range session.Tabs {
@@ -121,7 +121,32 @@ func (e *editor) openSample(name, source string) {
 			return
 		}
 	}
-	e.openTab(draft{Name: name, Text: source, SavedText: source})
+	e.openTab(draft{Name: name, Text: source, SavedText: source, DefaultText: source})
+}
+
+func (e *editor) updateReset() {
+	if e.reset == nil || e.document == nil {
+		return
+	}
+	enabled := e.document.DefaultText != "" && e.document.Text != e.document.DefaultText
+	if enabled && e.reset.Parent() == nil {
+		e.fileTitle.Parent().AddChildAtIndex(e.reset, 1)
+	} else if !enabled && e.reset.Parent() != nil {
+		e.reset.RemoveFromParent()
+	}
+	e.reset.SetEnabled(enabled)
+	e.reset.MarkForLayoutAndRedraw()
+}
+
+func (e *editor) resetTab() {
+	if e.document == nil || e.document.DefaultText == "" || e.document.Text == e.document.DefaultText {
+		return
+	}
+	before := e.source.GetFieldState()
+	after := &unison.FieldState{Text: e.document.DefaultText}
+	e.source.ApplyFieldState(after)
+	e.edited(before, after)
+	e.setStatus("Reset %s.", e.tabTitle(e.document))
 }
 
 func (e *editor) selectTab(t *fileTab) {

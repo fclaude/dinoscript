@@ -46,7 +46,7 @@ func tintedLine(source string, font unison.Font) *unison.Text {
 			switch token {
 			case "let", "for", "in", "while", "do", "end", "function", "output", "if", "then", "else", "true", "false", "and", "or", "not":
 				color = 0xff824477
-			case "print", "readint", "pause", "length", "at", "positions":
+			case "print", "readint", "readtext", "pause", "random", "length", "at", "positions":
 				color = 0xff884b2d
 			default:
 				if token[0] < '0' || token[0] > '9' {
@@ -68,7 +68,11 @@ func tintedLine(source string, font unison.Font) *unison.Text {
 
 func (v *codeDecoration) install(e *editor) {
 	e.source.DrawOverCallback = func(c *unison.Canvas, dirty geom.Rect) {
-		v.draw(e.source, c, dirty)
+		errorLine := 0
+		if e.diagnostic != nil && e.source.Text() == e.diagnosticSource {
+			errorLine = e.diagnostic.Span.Line
+		}
+		v.draw(e.source, c, dirty, errorLine)
 		e.refreshPosition()
 	}
 }
@@ -123,7 +127,7 @@ func (e *editor) refreshCode() {
 	}
 }
 
-func (v *codeDecoration) draw(f *unison.Field, c *unison.Canvas, dirty geom.Rect) {
+func (v *codeDecoration) draw(f *unison.Field, c *unison.Canvas, dirty geom.Rect, errorLine int) {
 	origin := f.ContentRect(false).Point.Add(f.ScrollOffset())
 	origin.X++ // The native field insets left-aligned text by one pixel for its caret.
 	start, end := f.Selection()
@@ -134,9 +138,18 @@ func (v *codeDecoration) draw(f *unison.Field, c *unison.Canvas, dirty geom.Rect
 		if top >= dirty.Bottom() {
 			break
 		}
+		isError := i+1 == errorLine
+		bg := paper
+		numColor := muted
+		if isError {
+			bg = errorTint
+			numColor = coral
+			band := geom.NewRect(dirty.X, top, dirty.Width, line.height)
+			c.DrawRect(band, errorTint.Paint(c, band, paintstyle.Fill))
+		}
 		base := top + line.text.Baseline()
 		number := strconv.Itoa(i + 1)
-		c.DrawSimpleString(number, geom.NewPoint(origin.X-12-f.Font.SimpleWidth(number), top+f.Font.Baseline()), f.Font, muted.Paint(c, dirty, paintstyle.Fill))
+		c.DrawSimpleString(number, geom.NewPoint(origin.X-12-f.Font.SimpleWidth(number), top+f.Font.Baseline()), f.Font, numColor.Paint(c, dirty, paintstyle.Fill))
 		if line.text.Empty() {
 			continue
 		}
@@ -147,7 +160,7 @@ func (v *codeDecoration) draw(f *unison.Field, c *unison.Canvas, dirty geom.Rect
 			right := line.text.PositionForRuneIndex(min(end-line.start, len(line.text.Runes())))
 			c.ClipRect(geom.NewRect(origin.X+left-1, top, right-left+2, line.height), pathop.Difference, false)
 		}
-		c.DrawRect(r, paper.Paint(c, r, paintstyle.Fill))
+		c.DrawRect(r, bg.Paint(c, r, paintstyle.Fill))
 		line.text.Draw(c, geom.NewPoint(origin.X, base))
 		c.Restore()
 	}

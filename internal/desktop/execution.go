@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +16,7 @@ type inputKind uint8
 
 const (
 	numberInput inputKind = iota + 1
+	textInput
 	continueInput
 )
 
@@ -76,8 +78,9 @@ func (r *execution) execute(ctx context.Context) {
 		}
 	}
 	r.err = dino.Run(ctx, r.source, dino.Console{
-		Output: func(line string) { emit(runEvent{text: line}) },
-		Input:  func(ctx context.Context) (string, error) { return readInput(ctx, numberInput) },
+		Output:   func(line string) { emit(runEvent{text: line}) },
+		Input:    func(ctx context.Context) (string, error) { return readInput(ctx, numberInput) },
+		ReadText: func(ctx context.Context) (string, error) { return readInput(ctx, textInput) },
 		Pause: func(ctx context.Context) error {
 			_, err := readInput(ctx, continueInput)
 			return err
@@ -102,9 +105,12 @@ func (e *editor) poll(run *execution) {
 			if event.input != 0 && e.stop.Enabled() {
 				run.inputKind = event.input
 				e.setInputEnabled(true)
-				if event.input == continueInput {
+				switch event.input {
+				case continueInput:
 					e.setStatus("Press Enter to continue.")
-				} else {
+				case textInput:
+					e.setStatus("Type your answer and press Enter.")
+				default:
 					e.setStatus("Enter a whole number in Output and press Enter.")
 				}
 			}
@@ -200,9 +206,17 @@ func (e *editor) submitInput() {
 		return
 	}
 	text := e.input.Text()
+	if e.active.inputKind == numberInput {
+		if _, err := strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
+			e.setStatus("Please enter a whole number, such as 7.")
+			e.input.SelectAll()
+			e.window.SetFocus(e.input)
+			return
+		}
+	}
 	e.active.input <- text
 	e.setInputEnabled(false)
-	if e.active.inputKind == numberInput && e.outputText.Len() < 64*1024 {
+	if (e.active.inputKind == numberInput || e.active.inputKind == textInput) && e.outputText.Len() < 64*1024 {
 		e.appendOutput("> " + text + "\n")
 	}
 	e.setStatus("Running…")
@@ -217,6 +231,7 @@ func (e *editor) updateJump() {
 	}
 	e.jump.SetEnabled(enabled)
 	e.jump.MarkForLayoutAndRedraw()
+	e.sourceScroll.MarkForLayoutAndRedraw()
 }
 
 func (e *editor) jumpToError() {
